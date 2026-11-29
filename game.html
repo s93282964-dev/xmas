@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0e1424">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>跳跃躲避</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  html,body{height:100%;overflow:hidden;background:#0e1424;font-family:"PingFang SC","Helvetica Neue",system-ui,sans-serif;touch-action:none}
+  #game{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+(function(){
+'use strict';
+
+var cv = document.getElementById('game');
+var ctx = cv.getContext('2d');
+var W=0,H=0,DPR=1;
+
+/* ---------- 世界坐标：以 360 宽为基准，按屏幕缩放 ---------- */
+var VW=360;          // 逻辑宽度
+var scale=1;
+var groundY;         // 地面 y（逻辑坐标）
+
+/* ---------- 游戏状态 ---------- */
+var STATE_MENU=0, STATE_PLAY=1, STATE_DEAD=2;
+var state=STATE_MENU;
+
+var player, obstacles, particles, speed, distance, score, best=0, spawnTimer, groundOffset;
+var runTime=0;
+var last=0;
+
+var GRAVITY=2200, JUMP_V=-720;   // 逻辑单位/秒
+
+try{ best=parseInt(localStorage.getItem('runner_best')||'0',10)||0; }catch(e){ best=0; }
+
+function rand(a,b){ return a+Math.random()*(b-a); }
+
+/* ---------------- 尺寸 ---------------- */
+function resize(){
+  var w=window.innerWidth, h=window.innerHeight;
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.floor(w*DPR);
+  cv.height=Math.floor(h*DPR);
+  cv.style.width=w+'px';
+  cv.style.height=h+'px';
+  W=w; H=h;
+  scale=W/VW;
+  groundY=Math.round(H*0.78);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(state===STATE_MENU) reset(true);
+}
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',function(){ setTimeout(resize,200); });
+
+/* ---------------- 重置 ---------------- */
+function reset(keepBest){
+  player={ x:70, y:0, vy:0, w:30, h:38, onGround:true, rot:0, jumps:0 };
+  obstacles=[];
+  particles=[];
+  speed=260;
+  distance=0;
+  score=0;
+  spawnTimer=0.9;
+  groundOffset=0;
+  runTime=0;
+  if(!keepBest) best=best;
+}
+
+/* ---------------- 跳跃 ---------------- */
+function jump(){
+  if(state===STATE_MENU){ state=STATE_PLAY; reset(true); return; }
+  if(state===STATE_DEAD){ return; }
+  if(player.onGround){
+    player.vy=JUMP_V;
+    player.onGround=false;
+    spawnDust(player.x+player.w/2, groundY, 6);
+  }
+}
+function spawnDust(x,y,n){
+  for(var i=0;i<n;i++){
+    particles.push({x:x,y:y,vx:rand(-90,30),vy:rand(-140,-20),life:rand(0.25,0.5),t:0,r:rand(2,4),c:'#7b8ba3'});
+  }
+}
+
+/* ---------------- 障碍 ---------------- */
+function spawnObstacle(){
+  var tall=Math.random()<0.35;
+  var w=tall?22:18;
+  var h=tall?46:26;
+  obstacles.push({
+    x:VW+20, y:groundY-h, w:w, h:h,
+    type: tall?'tall':'short',
+    passed:false
+  });
+  // 随机间隔，保证能跳过去
+  var gap=rand(0.78,1.5);
+  spawnTimer=gap;
+}
+
+/* ---------------- 更新 ---------------- */
+function update(dt){
+  // 背景地面滚动（菜单也滚）
+  groundOffset=(groundOffset+ (state===STATE_PLAY?speed:60) *dt)%80;
+
+  if(state!==STATE_PLAY){ 
+    // 菜单 / 死亡时粒子继续消散
+    stepParticles(dt);
+    return; 
+  }
+
+  runTime+=dt;
+  speed=Math.min(360+runTime*14, 760);
+  distance+=speed*dt;
+  score=Math.floor(distance/28);
+
+  // 玩家物理
+  player.vy+=GRAVITY*dt;
+  player.y+=player.vy*dt;
+  if(player.y>=0){ player.y=0; player.vy=0; if(!player.onGround) spawnDust(player.x+player.w/2,groundY,4); player.onGround=true; }
+  player.rot=player.onGround?0:Math.min(0.5,Math.abs(player.vy)/1400);
+
+  // 生成障碍
+  spawnTimer-=dt;
+  if(spawnTimer<=0) spawnObstacle();
+
+  // 移动障碍
+  for(var i=obstacles.length-1;i>=0;i--){
+    var o=obstacles[i];
+    o.x-=speed*dt;
+    if(o.x<-40) obstacles.splice(i,1);
+  }
+
+  // 碰撞
+  var px=player.x, py=groundY-player.h+player.y, pw=player.w, ph=player.h;
+  for(i=0;i<obstacles.length;i++){
+    var ob=obstacles[i];
+    // 缩小判定框，容错更友好
+    var pad=4;
+    if(px+pad<ob.x+ob.w-pad && px+pw-pad>ob.x+pad &&
+       py+pad<ob.y+ob.h-pad && py+ph-pad>ob.y+pad){
+      die();
+      return;
+    }
+  }
+
+  stepParticles(dt);
+}
+
+function die(){
+  state=STATE_DEAD;
+  spawnDust(player.x+player.w/2, groundY-10, 16);
+  if(score>best){ best=score; try{ localStorage.setItem('runner_best',String(best)); }catch(e){} }
+}
+
+function stepParticles(dt){
+  for(var i=particles.length-1;i>=0;i--){
+    var p=particles[i];
+    p.t+=dt;
+    if(p.t>=p.life){ particles.splice(i,1); continue; }
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=900*dt;
+  }
+}
+
+/* ---------------- 绘制 ---------------- */
+function L(v){ return v*scale; }        // 逻辑→屏幕
+
+function drawBackground(){
+  // 天空渐变
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#182036');
+  g.addColorStop(0.55,'#0e1424');
+  g.addColorStop(1,'#080b14');
+  ctx.fillStyle=g;
+  ctx.fillRect(0,0,W,H);
+
+  // 远景城市剪影
+  ctx.fillStyle='#131b2e';
+  var bx=-((groundOffset*0.25)%120);
+  for(var i=0;i<12;i++){
+    var bw=L(rand(0,0)); // 占位，下面用固定宽度
+    var w=[46,34,58,28,40,52,30,44,36,50,32,42][i];
+    var h=[70,110,52,88,124,64,96,58,104,72,86,60][i];
+    ctx.fillRect(bx+i*L(60), groundY-L(h), L(w), L(h));
+  }
+
+  // 远处星星
+  ctx.fillStyle='rgba(200,220,255,0.5)';
+  for(i=0;i<26;i++){
+    var sx=(i*137.5+groundOffset*0.1)%W;
+    var sy=(i*61.7)%(groundY*0.5);
+    ctx.fillRect(sx,sy,2,2);
+  }
+
+  // 月亮
+  ctx.save();
+  ctx.globalAlpha=0.9;
+  var mg=ctx.createRadialGradient(W*0.8,groundY*0.22,0,W*0.8,groundY*0.22,L(40));
+  mg.addColorStop(0,'rgba(255,240,220,0.95)');
+  mg.addColorStop(0.5,'rgba(255,230,200,0.35)');
+  mg.addColorStop(1,'rgba(255,220,180,0)');
+  ctx.fillStyle=mg;
+  ctx.beginPath(); ctx.arc(W*0.8,groundY*0.22,L(40),0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+function drawGround(){
+  // 地面
+  ctx.fillStyle='#2a3552';
+  ctx.fillRect(0,groundY,W,H-groundY);
+  ctx.fillStyle='#3a4a70';
+  ctx.fillRect(0,groundY,W,L(3));
+
+  // 地面纹路
+  ctx.fillStyle='#222c46';
+  var step=L(40), off=groundOffset*scale%step;
+  for(var x=-off;x<W;x+=step){
+    ctx.fillRect(x,groundY+L(12),L(18),L(2));
+    ctx.fillRect(x+step*0.5,groundY+L(26),L(10),L(2));
+  }
+}
+
+function drawPlayer(){
+  var x=player.x, y=groundY-player.h+player.y;
+  ctx.save();
+  ctx.translate(x+player.w/2, y+player.h/2);
+  ctx.rotate(-player.rot);
+  var sx=L(player.w), sy=L(player.h);
+
+  // 影子
+  if(player.onGround||player.y<20){
+    ctx.save();
+    ctx.globalAlpha=0.25;
+    ctx.fillStyle='#000';
+    ctx.beginPath();
+    ctx.ellipse(0, (groundY-(y+player.h/2))*0 + (player.h/2)+L(2), sx*0.5, L(4), 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 身体
+  var grd=ctx.createLinearGradient(0,-sy/2,0,sy/2);
+  grd.addColorStop(0,'#6ee7ff');
+  grd.addColorStop(1,'#2aa7d6');
+  ctx.fillStyle=grd;
+  roundRect(-sx/2,-sy/2,sx,sy,L(7));
+  ctx.fill();
+
+  // 高光
+  ctx.fillStyle='rgba(255,255,255,0.35)';
+  roundRect(-sx/2+L(4),-sy/2+L(5),sx*0.35,sy*0.3,L(3));
+  ctx.fill();
+
+  // 眼睛
+  ctx.fillStyle='#0b1424';
+  ctx.beginPath(); ctx.arc(sx*0.12,-sy*0.12,L(2.6),0,Math.PI*2); ctx.fill();
+
+  ctx.restore();
+}
+
+function drawObstacles(){
+  for(var i=0;i<obstacles.length;i++){
+    var o=obstacles[i];
+    var x=L(o.x), y=groundY-L(o.h), w=L(o.w), h=L(o.h);
+    if(o.type==='tall'){
+      // 红色尖刺柱
+      var g=ctx.createLinearGradient(x,y,x,y+h);
+      g.addColorStop(0,'#ff5a6e');
+      g.addColorStop(1,'#b3203a');
+      ctx.fillStyle=g;
+      ctx.beginPath();
+      ctx.moveTo(x, y+h);
+      ctx.lineTo(x+w*0.5, y);
+      ctx.lineTo(x+w, y+h);
+      ctx.closePath();
+      ctx.fill();
+    }else{
+      // 灰色矮墩
+      var g2=ctx.createLinearGradient(x,y,x,y+h);
+      g2.addColorStop(0,'#8a96ad');
+      g2.addColorStop(1,'#4a5568');
+      ctx.fillStyle=g2;
+      roundRect(x, y, w, h, L(4));
+      ctx.fill();
+    }
+  }
+}
+
+function drawParticles(){
+  for(var i=0;i<particles.length;i++){
+    var p=particles[i];
+    var a=1-p.t/p.life;
+    ctx.globalAlpha=a*0.8;
+    ctx.fillStyle=p.c;
+    ctx.beginPath(); ctx.arc(L(p.x), L(p.y), L(p.r)*a+1, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+
+function drawHUD(){
+  if(state===STATE_PLAY||state===STATE_DEAD){
+    ctx.fillStyle='rgba(255,255,255,0.92)';
+    ctx.font='600 '+Math.round(L(20))+'px system-ui,sans-serif';
+    ctx.textAlign='left'; ctx.textBaseline='top';
+    ctx.fillText(String(score), L(16), L(18));
+    ctx.fillStyle='rgba(160,180,210,0.75)';
+    ctx.font='500 '+Math.round(L(12))+'px system-ui,sans-serif';
+    ctx.textAlign='right';
+    ctx.fillText('最高 '+best, W-L(16), L(22));
+  }
+}
+
+function drawMenu(){
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+
+  ctx.fillStyle='#eaf4ff';
+  ctx.font='700 '+Math.round(L(30))+'px system-ui,sans-serif';
+  ctx.fillText('跳跃躲避', W/2, H*0.26);
+
+  ctx.fillStyle='rgba(170,195,225,0.85)';
+  ctx.font='400 '+Math.round(L(14))+'px system-ui,sans-serif';
+  ctx.fillText('点屏幕或按空格 跳跃', W/2, H*0.33);
+
+  // 呼吸的提示按钮
+  var pulse=0.5+0.5*Math.sin(performance.now()/380);
+  ctx.globalAlpha=0.55+0.45*pulse;
+  ctx.fillStyle='#6ee7ff';
+  ctx.beginPath();
+  ctx.arc(W/2, H*0.5, L(30), 0, Math.PI*2);
+  ctx.fill();
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#0b1424';
+  ctx.font='700 '+Math.round(L(18))+'px system-ui,sans-serif';
+  ctx.fillText('开始', W/2, H*0.5+1);
+
+  if(best>0){
+    ctx.fillStyle='rgba(160,180,210,0.8)';
+    ctx.font='500 '+Math.round(L(13))+'px system-ui,sans-serif';
+    ctx.fillText('最高分 '+best, W/2, H*0.5+L(58));
+  }
+}
+
+function drawDead(){
+  ctx.fillStyle='rgba(6,10,20,0.72)';
+  ctx.fillRect(0,0,W,H);
+
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle='#ff6b81';
+  ctx.font='700 '+Math.round(L(26))+'px system-ui,sans-serif';
+  ctx.fillText('撞到了', W/2, H*0.36);
+
+  ctx.fillStyle='#eaf4ff';
+  ctx.font='700 '+Math.round(L(40))+'px system-ui,sans-serif';
+  ctx.fillText(String(score), W/2, H*0.46);
+
+  ctx.fillStyle='rgba(170,195,225,0.85)';
+  ctx.font='400 '+Math.round(L(13))+'px system-ui,sans-serif';
+  ctx.fillText(score>=best?'新纪录！':'最高 '+best, W/2, H*0.53);
+
+  var pulse=0.5+0.5*Math.sin(performance.now()/380);
+  ctx.globalAlpha=0.55+0.45*pulse;
+  ctx.fillStyle='#6ee7ff';
+  ctx.beginPath();
+  ctx.arc(W/2, H*0.66, L(28), 0, Math.PI*2);
+  ctx.fill();
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#0b1424';
+  ctx.font='700 '+Math.round(L(16))+'px system-ui,sans-serif';
+  ctx.fillText('重来', W/2, H*0.66+1);
+}
+
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+/* ---------------- 主循环 ---------------- */
+function frame(now){
+  if(!last) last=now;
+  var dt=Math.min(0.05,(now-last)/1000);
+  last=now;
+
+  update(dt);
+
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  drawBackground();
+  drawGround();
+  drawObstacles();
+  drawPlayer();
+  drawParticles();
+  drawHUD();
+  if(state===STATE_MENU) drawMenu();
+  if(state===STATE_DEAD) drawDead();
+
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- 输入 ---------------- */
+function onTap(e){
+  if(e){ e.preventDefault(); }
+  if(state===STATE_DEAD){
+    // 防误触：死亡后 0.45 秒才允许重开
+    if(now()-deadAt<450) return;
+    state=STATE_PLAY; reset(true); return;
+  }
+  jump();
+}
+var deadAt=0;
+function now(){ return performance.now(); }
+
+cv.addEventListener('pointerdown',onTap,{passive:false});
+cv.addEventListener('touchstart',function(e){ e.preventDefault(); },{passive:false});
+window.addEventListener('keydown',function(e){
+  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){
+    e.preventDefault();
+    if(state===STATE_DEAD){
+      if(now()-deadAt<450) return;
+      state=STATE_PLAY; reset(true); return;
+    }
+    jump();
+  }
+});
+
+/* 记录死亡时间 */
+var _die=die;
+die=function(){ deadAt=now(); _die(); };
+
+/* ---------------- 启动 ---------------- */
+resize();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
