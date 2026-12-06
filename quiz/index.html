@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#f7f3ee">
+<title>情感人设测评</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{background:#f7f3ee;color:#2b2622;-webkit-font-smoothing:antialiased;
+            font-family:"PingFang SC","Noto Sans SC","Helvetica Neue",system-ui,sans-serif}
+  body{min-height:100vh;line-height:1.7}
+  .wrap{max-width:640px;margin:0 auto;padding:0 20px 60px}
+  .bar{position:sticky;top:0;z-index:10;background:rgba(247,243,238,.94);backdrop-filter:blur(10px);
+       padding:14px 0 10px;border-bottom:1px solid rgba(0,0,0,.06)}
+  .bar .top{display:flex;justify-content:space-between;font-size:12px;color:#8a8078;letter-spacing:.05em}
+  .bar .track{height:3px;background:rgba(0,0,0,.07);border-radius:2px;margin-top:9px;overflow:hidden}
+  .bar .fill{height:100%;width:0;background:#B5654F;border-radius:2px;transition:width .3s ease}
+  h1{font-size:26px;font-weight:700;letter-spacing:.02em;margin:34px 0 10px}
+  .lead{font-size:14px;color:#6f665e;margin-bottom:26px}
+  .meta{font-size:12px;color:#9a9088;line-height:1.9;padding:16px;background:#fff;border-radius:12px;
+        border:1px solid rgba(0,0,0,.05);margin-bottom:26px}
+  .btn{display:block;width:100%;border:none;border-radius:12px;padding:15px;font:inherit;font-size:16px;
+       font-weight:600;letter-spacing:.06em;background:#2b2622;color:#f7f3ee;cursor:pointer;transition:opacity .2s}
+  .btn:active{opacity:.82}
+  .btn.ghost{background:transparent;color:#2b2622;border:1px solid rgba(0,0,0,.16)}
+  .q{font-size:19px;font-weight:600;line-height:1.6;margin:30px 0 6px}
+  .qn{font-size:12px;color:#b0a69c;letter-spacing:.1em;margin-top:28px}
+  .opts{display:flex;flex-direction:column;gap:9px;margin-top:20px}
+  .opt{border:1px solid rgba(0,0,0,.1);background:#fff;border-radius:11px;padding:13px 16px;font-size:15px;
+       text-align:left;cursor:pointer;transition:all .16s;font-family:inherit;color:#2b2622;display:flex;
+       justify-content:space-between;align-items:center}
+  .opt:active{transform:scale(.985)}
+  .opt.sel{background:#2b2622;color:#f7f3ee;border-color:#2b2622}
+  .opt .k{font-size:11px;opacity:.45}
+  .nav{display:flex;gap:10px;margin-top:26px}
+  .nav .btn{flex:1}
+  .result-title{font-size:30px;font-weight:700;margin:26px 0 4px}
+  .result-sub{font-size:13px;color:#8a8078;letter-spacing:.16em;margin-bottom:22px}
+  .card{background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:14px;padding:20px;margin:14px 0}
+  .card p{font-size:15px;color:#3d3733;line-height:1.85}
+  .card h3{font-size:15px;margin-bottom:8px;font-weight:600}
+  .tip{background:#fdf8f2;border-left:3px solid #C0713D}
+  .dims{margin:26px 0 8px}
+  .dim{margin:13px 0}
+  .dim .l{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+  .dim .l b{font-weight:600}
+  .dim .l span{color:#8a8078;font-variant-numeric:tabular-nums}
+  .dim .t{height:7px;background:rgba(0,0,0,.06);border-radius:4px;overflow:hidden}
+  .dim .t i{display:block;height:100%;border-radius:4px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+  .warn{background:#fff7ed;border:1px solid #f0d9b8;border-radius:12px;padding:14px 16px;font-size:13px;
+        color:#8a6a3a;line-height:1.8;margin:18px 0}
+  .foot{font-size:12px;color:#a59b92;line-height:1.9;margin-top:30px;padding-top:18px;border-top:1px solid rgba(0,0,0,.06)}
+  .fade{animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="./data.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
