@@ -178,6 +178,20 @@
     tip.appendChild(el('p', null, profile.tip));
     box.appendChild(tip);
 
+    /* 适配 / 不适配 */
+    if (profile.fit) {
+      var fitCard = el('div', 'card fit');
+      fitCard.appendChild(el('h3', null, '最适配'));
+      fitCard.appendChild(el('p', null, profile.fit.replace(/^最适合：/, '')));
+      box.appendChild(fitCard);
+    }
+    if (profile.unfit) {
+      var unCard = el('div', 'card unfit');
+      unCard.appendChild(el('h3', null, '最不适配'));
+      unCard.appendChild(el('p', null, profile.unfit.replace(/^最不适合：/, '')));
+      box.appendChild(unCard);
+    }
+
     /* 维度条形图 */
     var dims = el('div', 'dims');
     dims.appendChild(el('h3', null, '八个维度'));
