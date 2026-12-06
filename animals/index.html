@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f5f2ed">
+<title>动物塑图鉴</title>
+<style>
+  :root{
+    --bg:#f5f2ed; --card:#fdfcfa; --ink:#2a2521; --muted:#8a817a; --line:rgba(42,37,33,.10);
+    --main:#B5654F; --beast:#6B5B4A; --cute:#C0713D; --cool:#4E6E8C;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;
+    font-family:"PingFang SC","Noto Serif SC","Songti SC","Helvetica Neue",system-ui,sans-serif}
+  body{min-height:100vh}
+  .wrap{max-width:720px;margin:0 auto;padding:0 18px 70px}
+
+  /* ---- 页头 ---- */
+  header{padding:44px 0 22px;text-align:center}
+  header .en{font-size:11px;letter-spacing:.42em;color:var(--muted);text-transform:uppercase}
+  header h1{font-size:29px;font-weight:600;letter-spacing:.16em;margin:10px 0 8px}
+  header .sub{font-size:13px;color:var(--muted);letter-spacing:.06em;line-height:1.9}
+
+  /* ---- 说明折叠块 ---- */
+  .about{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:8px 0 22px;overflow:hidden}
+  .about .head{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;cursor:pointer;user-select:none}
+  .about .head b{font-size:14px;font-weight:600;letter-spacing:.06em}
+  .about .head i{font-style:normal;font-size:16px;color:var(--muted);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  .about.open .head i{transform:rotate(45deg)}
+  .about .body{max-height:0;overflow:hidden;transition:max-height .34s cubic-bezier(.2,.8,.2,1)}
+  .about.open .body{max-height:460px}
+  .about .inner{padding:0 18px 18px;font-size:13.5px;line-height:2;color:#4a423c}
+  .about .inner p+p{margin-top:10px}
+  .about .inner em{font-style:normal;color:var(--muted);font-size:12px}
+
+  /* ---- 分类导航 ---- */
+  .cats{display:flex;gap:8px;overflow-x:auto;padding:2px 0 16px;scrollbar-width:none}
+  .cats::-webkit-scrollbar{display:none}
+  .cats button{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--muted);
+    border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;letter-spacing:.05em;cursor:pointer;transition:all .2s}
+  .cats button.on{color:#fff;border-color:transparent}
+
+  /* ---- 卡片 ---- */
+  .list{display:flex;flex-direction:column;gap:10px}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    transition:box-shadow .25s,border-color .25s}
+  .item.open{box-shadow:0 8px 28px rgba(42,37,33,.08)}
+  .row{display:flex;align-items:center;gap:15px;padding:15px 17px;cursor:pointer;user-select:none}
+  .ico{flex:0 0 54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    border:1px solid var(--line);background:#fff;transition:background .25s}
+  .ico svg{width:34px;height:34px;overflow:visible}
+  .ico svg *{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+  .txt{flex:1;min-width:0}
+  .txt b{display:block;font-size:16px;font-weight:600;letter-spacing:.04em}
+  .txt span{display:block;font-size:12.5px;color:var(--muted);margin-top:4px;letter-spacing:.03em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chev{flex:0 0 auto;font-size:12px;color:var(--muted);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  .item.open .chev{transform:rotate(90deg)}
+  .detail{max-height:0;overflow:hidden;transition:max-height .36s cubic-bezier(.2,.8,.2,1)}
+  .item.open .detail{max-height:520px}
+  .detail .in{padding:0 18px 18px}
+  .detail dl{font-size:13.5px;line-height:1.95;color:#4a423c}
+  .detail dt{font-size:11px;letter-spacing:.2em;color:var(--muted);margin:12px 0 3px}
+  .detail dd{margin:0}
+  .detail .tag{display:inline-block;font-size:11.5px;color:var(--muted);border:1px solid var(--line);
+    border-radius:6px;padding:2px 9px;margin-top:14px;letter-spacing:.06em}
+
+  /* ---- 空状态 ---- */
+  .search{position:relative;margin:0 0 14px}
+  .search input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:11px;
+    padding:12px 14px;font:inherit;font-size:14px;color:var(--ink);outline:none}
+  .search input:focus{border-color:rgba(42,37,33,.24)}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:40px 0}
+
+  footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);
+    font-size:11.5px;line-height:2;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="en">Animal Persona</div>
+    <h1>动物塑图鉴</h1>
+    <div class="sub">48 种性格动物塑<br>点开任意一种查看完整解读</div>
+  </header>
+
+  <section class="about" id="about">
+    <div class="head" id="aboutHead"><b>这是什么？</b><i>＋</i></div>
+    <div class="body">
+      <div class="inner">
+        <p>动物塑，是把自己或别人的性格、相处方式、行为习惯，类比成某一种动物的说法。它常见于日常闲聊、追星、角色分析，不是心理学的分类。</p>
+        <p>同一只动物，在不同圈子里的解释会有出入。这本图鉴收的是流传较广的一批，并尽量把每个词条的具体含义写清楚，而不是只停在形容词堆叠上。</p>
+        <p><em>用法：先看哪几句贴合自己，再看它对角色的定位对不对得上。觉得像，就有参考价值；觉得不像，就是不像，不必勉强对号入座。</em></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="search">
+    <input id="q" type="search" placeholder="搜索：猫、兔、鲸……" autocomplete="off">
+  </div>
+
+  <div class="cats" id="cats"></div>
+  <div class="list" id="list"></div>
+  <div class="empty" id="empty" style="display:none">没有找到匹配的动物塑</div>
+
+  <footer>
+    共 48 种 · 主流类 16 · 猛兽类 10 · 可爱类 10 · 冷感类 12<br>
+    图标为程序绘制，本页仅作参考，不代表任何权威分类。
+  </footer>
+</div>
+
+<script src="./icons.js"></script>
+<script src="./data.js"></script>
+<script>
+(function(){
+  'use strict';
+  var list = document.getElementById('list');
+  var cats = document.getElementById('cats');
+  var q = document.getElementById('q');
+  var empty = document.getElementById('empty');
+  var cur = 'all';
+
+  /* --- 说明折叠 --- */
+  var about = document.getElementById('about');
+  document.getElementById('aboutHead').onclick = function(){ about.classList.toggle('open'); };
+
+  /* --- 分类按钮 --- */
+  var allCats = [{ k:'all', name:'全部', color:'#6b625c' }].concat(
+    Object.keys(CATS).map(function(k){ return { k:k, name:CATS[k].name, color:CATS[k].color }; })
+  );
+  allCats.forEach(function(c){
+    var b = document.createElement('button');
+    b.textContent = c.name;
+    b.dataset.k = c.k;
+    if (c.k === 'all') b.classList.add('on');
+    b.style.background = c.k === 'all' ? c.color : '';
+    b.onclick = function(){
+      cur = c.k;
+      [].forEach.call(cats.children, function(x){
+        var isMe = x.dataset.k === c.k;
+        x.classList.toggle('on', isMe);
+        x.style.background = isMe ? (CATS[c.k] ? CATS[c.k].color : '#6b625c') : '';
+      });
+      render();
+    };
+    cats.appendChild(b);
+  });
+
+  /* --- 渲染 --- */
+  function el(tag, cls, html){
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+
+  function render(){
+    var kw = (q.value || '').trim();
+    var data = ANIMALS.filter(function(a){
+      if (cur !== 'all' && a.c !== cur) return false;
+      if (!kw) return true;
+      return (a.name + a.short + a.traits).indexOf(kw) >= 0;
+    });
+
+    list.innerHTML = '';
+    empty.style.display = data.length ? 'none' : 'block';
+
+    data.forEach(function(a, i){
+      var color = CATS[a.c].color;
+      var item = el('div', 'item');
+      item.style.animation = 'none';
+
+      var row = el('div', 'row');
+      var ico = el('div', 'ico');
+      ico.innerHTML = '<svg viewBox="0 0 64 64" stroke="' + color + '">' + (ICONS[a.id] || '') + '</svg>';
+      var txt = el('div', 'txt', '<b>' + a.name + '</b><span>' + a.short + '</span>');
+      var chev = el('div', 'chev', '›');
+      row.appendChild(ico); row.appendChild(txt); row.appendChild(chev);
+
+      var detail = el('div', 'detail');
+      detail.innerHTML = '<div class="in"><dl>'
+        + '<dt>性格</dt><dd>' + a.traits + '</dd>'
+        + '<dt>反差</dt><dd>' + a.flip + '</dd>'
+        + '<dt>相处</dt><dd>' + a.fit + '</dd>'
+        + '</dl><span class="tag">' + CATS[a.c].name + '</span></div>';
+
+      row.onclick = function(){
+        var isOpen = item.classList.contains('open');
+        // 一次只开一个，避免页面过长
+        [].forEach.call(list.children, function(x){ x.classList.remove('open'); });
+        if (!isOpen) item.classList.add('open');
+      };
+
+      item.appendChild(row);
+      item.appendChild(detail);
+      list.appendChild(item);
+
+      // 入场：轻微错峰淡入
+      item.style.opacity = 0;
+      item.style.transform = 'translateY(8px)';
+      setTimeout(function(){
+        item.style.transition = 'opacity .42s ease, transform .42s cubic-bezier(.2,.8,.2,1)';
+        item.style.opacity = 1;
+        item.style.transform = 'none';
+      }, 24 * (i % 12));
+    });
+  }
+
+  var timer = null;
+  q.addEventListener('input', function(){
+    clearTimeout(timer);
+    timer = setTimeout(render, 160);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
