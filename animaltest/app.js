@@ -128,7 +128,7 @@
     /* 主卡片 */
     var hero = el('div', 'hero-card');
     var ico = el('div', 'ico');
-    ico.innerHTML = '<span style="color:' + color + '">' + a.name.charAt(0) + '</span>';
+    ico.innerHTML = '<span style="color:' + color + '">' + (a.abbr || a.name.charAt(0)) + '</span>';
     var say = el('div', 'say', '<b>' + a.short + '</b><br>' + a.traits);
     hero.appendChild(ico); hero.appendChild(say);
     box.appendChild(hero);
@@ -151,7 +151,7 @@
     r.top.slice(1, 5).forEach(function (t) {
       var row = el('div', 'near');
       var mini = el('div', 'mini');
-      mini.innerHTML = '<span style="color:' + ({ main: '#B5654F', beast: '#6B5B4A', cute: '#C0713D', cool: '#4E6E8C' }[t.a.c] || '#4E6E8C') + '">' + t.a.name.charAt(0) + '</span>';
+      mini.innerHTML = '<span style="color:' + ({ main: '#B5654F', beast: '#6B5B4A', cute: '#C0713D', cool: '#4E6E8C' }[t.a.c] || '#4E6E8C') + '">' + (t.a.abbr || t.a.name.charAt(0)) + '</span>';
       var n = el('div', 'nm', t.a.name + '<span>' + t.a.short + '</span>');
       var p = el('div', 'pct', Math.round(t.sim) + '%');
       row.appendChild(mini); row.appendChild(nm); row.appendChild(p);
