@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f5f2ed">
+<title>动物塑测试</title>
+<style>
+  :root{
+    --bg:#f5f2ed; --card:#fdfcfa; --ink:#2a2521; --muted:#8a817a; --line:rgba(42,37,33,.10);
+    --main:#B5654F; --beast:#6B5B4A; --cute:#C0713D; --cool:#4E6E8C;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;
+    font-family:"PingFang SC","Noto Serif SC","Songti SC","Helvetica Neue",system-ui,sans-serif}
+  body{min-height:100vh;line-height:1.7}
+  .wrap{max-width:660px;margin:0 auto;padding:0 18px 70px}
+
+  /* 进度条 */
+  .bar{position:sticky;top:0;z-index:10;background:rgba(245,242,237,.95);backdrop-filter:blur(10px);
+       padding:13px 0 9px;border-bottom:1px solid var(--line);margin-bottom:22px}
+  .bar .t{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);letter-spacing:.08em}
+  .bar .k{height:3px;background:rgba(42,37,33,.08);border-radius:2px;margin-top:8px;overflow:hidden}
+  .bar .k i{display:block;height:100%;width:0;background:#B5654F;border-radius:2px;transition:width .3s}
+
+  /* 首页 */
+  header{padding:48px 0 20px;text-align:center}
+  header .en{font-size:11px;letter-spacing:.42em;color:var(--muted)}
+  header h1{font-size:30px;font-weight:600;letter-spacing:.14em;margin:12px 0 10px}
+  header .sub{font-size:13px;color:var(--muted);line-height:2}
+  .intro{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:10px 0 22px;font-size:13.5px;line-height:2;color:#4a423c}
+  .intro b{font-weight:600}
+  .intro p+p{margin-top:10px}
+  .intro em{font-style:normal;color:var(--muted);font-size:12px}
+
+  /* 按钮 */
+  .btn{display:block;width:100%;border:none;border-radius:12px;padding:16px;font:inherit;font-size:16px;
+       font-weight:600;letter-spacing:.08em;background:#2a2521;color:#f5f2ed;cursor:pointer;transition:opacity .2s}
+  .btn:active{opacity:.82}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(42,37,33,.18)}
+
+  /* 题目 */
+  .qn{font-size:11.5px;color:#b0a69c;letter-spacing:.18em}
+  .q{font-size:19px;font-weight:600;line-height:1.65;margin:10px 0 4px}
+  .opts{display:flex;flex-direction:column;gap:9px;margin-top:22px}
+  .opt{border:1px solid var(--line);background:var(--card);border-radius:11px;padding:14px 16px;font-size:15px;
+       text-align:left;cursor:pointer;transition:all .16s;font-family:inherit;color:var(--ink);display:flex;
+       justify-content:space-between;align-items:center}
+  .opt:active{transform:scale(.985)}
+  .opt.sel{background:#2a2521;color:#f5f2ed;border-color:#2a2521}
+  .opt .kk{font-size:11px;opacity:.4}
+  .nav{display:flex;gap:10px;margin-top:24px}
+
+  /* 结果 */
+  .res-en{font-size:11px;letter-spacing:.36em;color:var(--muted);text-align:center;margin-top:34px}
+  .res-name{font-size:34px;font-weight:600;letter-spacing:.1em;text-align:center;margin:8px 0 4px}
+  .res-sim{text-align:center;font-size:13px;color:var(--muted);letter-spacing:.08em}
+  .hero-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:20px 0 14px;
+             display:flex;gap:18px;align-items:flex-start}
+  .hero-card .ico{flex:0 0 72px;height:72px;border-radius:14px;border:1px solid var(--line);background:#fff;
+                  display:flex;align-items:center;justify-content:center}
+  .hero-card .ico svg{width:46px;height:46px}
+  .hero-card svg *{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .hero-card .say{font-size:15px;line-height:1.9;color:#3d3733}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:12px 0}
+  .card h3{font-size:14px;font-weight:600;margin-bottom:7px;letter-spacing:.04em}
+  .card p{font-size:14px;line-height:1.95;color:#4a423c}
+  .near{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+  .near:first-of-type{border-top:none}
+  .near .mini{flex:0 0 38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;
+              display:flex;align-items:center;justify-content:center}
+  .near .mini svg{width:24px;height:24px}
+  .near .mini svg *{fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .near .nm{flex:1;font-size:14.5px}
+  .near .nm span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+  .near .pct{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .dims{margin-top:18px}
+  .dim{margin:11px 0}
+  .dim .l{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px}
+  .dim .l b{font-weight:500}
+  .dim .l span{color:var(--muted);font-variant-numeric:tabular-nums}
+  .dim .tr{height:6px;background:rgba(42,37,33,.07);border-radius:3px;overflow:hidden}
+  .dim .tr i{display:block;height:100%;border-radius:3px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+  footer{margin-top:38px;padding-top:18px;border-top:1px solid var(--line);font-size:11.5px;
+         line-height:2;color:var(--muted);text-align:center}
+  .fade{animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="./icons.js"></script>
+<script src="./data.js"></script>
+<script src="./vectors.js"></script>
+<script src="./questions.js"></script>
+<script src="./score.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
