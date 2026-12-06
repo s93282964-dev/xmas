@@ -47,10 +47,9 @@
     transition:box-shadow .25s,border-color .25s}
   .item.open{box-shadow:0 8px 28px rgba(42,37,33,.08)}
   .row{display:flex;align-items:center;gap:15px;padding:15px 17px;cursor:pointer;user-select:none}
-  .ico{flex:0 0 54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;
-    border:1px solid var(--line);background:#fff;transition:background .25s}
-  .ico svg{width:34px;height:34px;overflow:visible}
-  .ico svg *{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+  .ico{flex:0 0 52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    border:1px solid var(--line);background:#fbf9f6;transition:background .25s}
+  .ico span{font-size:23px;font-weight:600;letter-spacing:.02em;line-height:1;font-family:"Songti SC","Noto Serif SC",serif}
   .txt{flex:1;min-width:0}
   .txt b{display:block;font-size:16px;font-weight:600;letter-spacing:.04em}
   .txt span{display:block;font-size:12.5px;color:var(--muted);margin-top:4px;letter-spacing:.03em;
@@ -110,7 +109,6 @@
   </footer>
 </div>
 
-<script src="./icons.js"></script>
 <script src="./data.js"></script>
 <script>
 (function(){
@@ -173,7 +171,7 @@
 
       var row = el('div', 'row');
       var ico = el('div', 'ico');
-      ico.innerHTML = '<svg viewBox="0 0 64 64" stroke="' + color + '">' + (ICONS[a.id] || '') + '</svg>';
+      ico.innerHTML = '<span style="color:' + color + '">' + a.name.charAt(0) + '</span>';
       var txt = el('div', 'txt', '<b>' + a.name + '</b><span>' + a.short + '</span>');
       var chev = el('div', 'chev', '›');
       row.appendChild(ico); row.appendChild(txt); row.appendChild(chev);
